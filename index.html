@@ -310,9 +310,9 @@ async function searchMusic(){
  box.textContent='Qidirilmoqda...';
 
  try{
-  const url='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&limit=50';
+  const url='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&limit=50&entity=song';
   const response=await fetch(url);
-  if(!response.ok) throw new Error('Deezer ulanish xatosi');
+  if(!response.ok) throw new Error('iTunes ulanish xatosi');
   const data=await response.json();
   const songs=(data.results||[]).map(song=>({
    trackId:song.trackId,
