@@ -310,16 +310,16 @@ async function searchMusic(){
  box.textContent='Qidirilmoqda...';
 
  try{
-  const url='https://api.deezer.com/search?q='+encodeURIComponent(q)+'&limit=50';
+  const url='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&limit=50';
   const response=await fetch(url);
   if(!response.ok) throw new Error('Deezer ulanish xatosi');
   const data=await response.json();
-  const songs=(data.data||[]).map(song=>({
-   trackId:song.id,
-   trackName:song.title,
-   artistName:song.artist.name,
-   artworkUrl100:song.album.cover_medium,
-   previewUrl:song.preview
+  const songs=(data.results||[]).map(song=>({
+   trackId:song.trackId,
+   trackName:song.trackName,
+   artistName:song.artistName,
+   artworkUrl100:song.artworkUrl100,
+   previewUrl:song.previewUrl
   }));
 
   if(!songs.length){
