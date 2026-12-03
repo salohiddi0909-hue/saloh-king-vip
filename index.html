@@ -465,7 +465,11 @@ function renderFavorites(){
   actions.className='actions';
   const play=document.createElement('button');
   play.textContent='▶ Tinglash';
-  play.onclick=()=>playSong(song);
+  play.onclick=()=>{
+  currentPlaylist=favorites.slice();
+  const index=currentPlaylist.findIndex(x=>x.trackId===song.trackId);
+  playSong(song,index);
+};
   const remove=document.createElement('button');
   remove.className='secondary';
   remove.textContent='O‘chirish';
