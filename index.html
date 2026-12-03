@@ -520,19 +520,61 @@ function playFullYoutube(){
  }
 }
 
-function playSong(song,index){
+async function playSong(song,index){
  if(Number.isInteger(index)) currentIndex=index;
  else currentIndex=currentPlaylist.findIndex(x=>x.trackId===song.trackId);
- if(!song.previewUrl){
-  alert('Bu qo‘shiq uchun tinglash preview mavjud emas.');
+
+ const key=document.getElementById('youtubeApiKey').value.trim();
+ if(!key){
+  alert('To‘liq tinglash uchun YouTube API kalitini kiriting.');
   return;
  }
+
+ const player=document.getElementById('player');
+ const frame=document.getElementById('youtubeFrame');
  const audio=document.getElementById('audio');
- audio.src=song.previewUrl;
+
+ audio.pause();
+ audio.removeAttribute('src');
+ audio.load();
+ frame.innerHTML='';
+ document.getElementById('playPauseBtn').textContent='▶️';
  document.getElementById('playingTitle').textContent=
- song.trackName+' — '+song.artistName;
- document.getElementById('player').style.display='block';
- audio.play().catch(()=>alert('Tinglash uchun Play tugmasini bosing.'));
+ song.trackName+' — '+song.artistName+' (qidirilmoqda...)';
+ player.style.display='block';
+
+ try{
+  const q=song.trackName+' '+song.artistName+' official audio';
+  const url='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=5&q='+
+   encodeURIComponent(q)+'&key='+encodeURIComponent(key);
+
+  const response=await fetch(url);
+  const data=await response.json();
+
+  if(!response.ok) throw new Error(data.error?.message||'YouTube API xatosi');
+
+  const item=(data.items||[]).find(x=>x.id?.videoId);
+  if(!item) throw new Error('Qo‘shiq topilmadi.');
+
+  const id=item.id.videoId;
+  document.getElementById('playingTitle').textContent=
+   item.snippet.title+' — '+item.snippet.channelTitle;
+
+  const iframe=document.createElement('iframe');
+  iframe.width='100%';
+  iframe.height='220';
+  iframe.src='https://www.youtube-nocookie.com/embed/'+
+   encodeURIComponent(id)+'?autoplay=1&rel=0';
+  iframe.title='SALOH.KING to‘liq musiqa pleyeri';
+  iframe.allow='autoplay; encrypted-media; picture-in-picture';
+  iframe.allowFullscreen=true;
+
+  frame.appendChild(iframe);
+  player.scrollIntoView({behavior:'smooth'});
+ }catch(error){
+  document.getElementById('playingTitle').textContent='Ijro xatosi';
+  frame.textContent='Xatolik: '+error.message;
+ }
 }
 
 function nextSong(){
