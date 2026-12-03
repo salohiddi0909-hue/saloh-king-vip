@@ -394,7 +394,7 @@ actions.append(youtube);
 
  }catch(e){
   console.error(e);
-  box.textContent='Internet yoki Deezer katalogiga ulanishda xatolik.';
+  box.textContent='XATOLIK: '+(e.message||'Noma’lum xatolik');
  }
 }
 function playSong(song,index){
