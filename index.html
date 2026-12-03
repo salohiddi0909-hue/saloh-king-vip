@@ -359,6 +359,10 @@ async function searchYouTube(){
    button.onclick=()=>{
     const player=document.getElementById('player');
     const frame=document.getElementById('youtubeFrame');
+    const audio=document.getElementById('audio');
+    audio.pause();
+    audio.currentTime=0;
+    document.getElementById('playPauseBtn').textContent='▶️';
 
     document.getElementById('playingTitle').textContent=title+' — '+channel;
     player.style.display='block';
