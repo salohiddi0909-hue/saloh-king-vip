@@ -85,10 +85,19 @@ nav button.active{color:var(--gold)}
 .empty{text-align:center;color:#888;padding:30px 10px}
 .player{
  position:fixed;bottom:65px;left:10px;right:10px;
- background:#201a0e;border:1px solid var(--gold);
- padding:12px;border-radius:13px;display:none;z-index:9
+ background:linear-gradient(135deg,#29200e,#101010);
+ border:1px solid var(--gold);
+ box-shadow:0 0 18px #d4af3740;
+ padding:14px;border-radius:18px;
+ display:none;z-index:99;
+ backdrop-filter:blur(12px)}
+#playingTitle{
+ font-size:14px;font-weight:bold;
+ margin-bottom:10px;line-height:1.5}
+.player audio{width:100%;height:40px}
+@media(max-width:480px){
+ .player{left:8px;right:8px;bottom:68px;padding:11px}
 }
-.player audio{width:100%;height:35px}
 footer{text-align:center;color:#666;font-size:11px;padding:25px}
 
 /* FRIENDSHIP SECTION */
@@ -227,16 +236,21 @@ textarea{min-height:90px;resize:vertical}
 
 <div class="player" id="player">
  <div id="playingTitle" class="gold-text"></div>
- <audio id="audio" controls></audio>
+ <div class="player-controls">
+<button onclick="previousSong()">⏮</button>
+<button onclick="togglePlayback()" id="playPauseBtn">⏸</button>
+<button onclick="nextSong()">⏭</button>
+<button onclick="toggleRepeat()" id="repeatBtn">🔁 Takrorlash: OFF</button>
+</div>
+<audio id="audio" controls></audio>
 </div>
 
-<nav>
- <button class="active" onclick="showPage('home',this)">🏠<br>Bosh sahifa</button>
- <button onclick="showPage('search',this)">🔎<br>Qidirish</button>
- <button onclick="showPage('favorites',this)">❤️<br>Saqlangan</button>
- <button onclick="showPage('friends',this)">💬<br>Do‘stlar</button>
- <button onclick="showPage('games',this)">🎮<br>O‘yinlar</button>
- <button onclick="showPage('profile',this)">👤<br>Men</button>
+<nav class="bottom-nav">
+  <button class="active" onclick="showPage('home',this)">🏠<br>Bosh sahifa</button>
+  <button onclick="showPage('search',this)">🔎<br>Qidiruv</button>
+  <button onclick="showPage('favorites',this)">❤️<br>Sevimlilar</button>
+  <button onclick="showPage('friends',this)">💬<br>Do‘stlar</button>
+  <button onclick="showPage('profile',this)">👤<br>Profil</button>
 </nav>
 
 <script>
@@ -281,24 +295,42 @@ function safeRemove(key) {
 
 let favorites=safeRead('salohFavorites',[]);
 
+let currentPlaylist = [];
+let currentIndex = -1;
+
 async function searchMusic(){
  const q=document.getElementById('query').value.trim();
  const box=document.getElementById('results');
- if(!q){box.textContent='Avval musiqa nomini kiriting.';return;}
+
+ if(!q){
+  box.textContent='Avval musiqa nomini kiriting.';
+  return;
+ }
+
  box.textContent='Qidirilmoqda...';
 
  try{
-  const url='https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=25';
+  const url='https://api.deezer.com/search?q='+encodeURIComponent(q)+'&limit=50';
   const response=await fetch(url);
+  if(!response.ok) throw new Error('Deezer ulanish xatosi');
   const data=await response.json();
+  const songs=(data.data||[]).map(song=>({
+   trackId:song.id,
+   trackName:song.title,
+   artistName:song.artist.name,
+   artworkUrl100:song.album.cover_medium,
+   previewUrl:song.preview
+  }));
 
-  if(!data.results.length){
+  if(!songs.length){
    box.textContent='Musiqa topilmadi. Boshqa nom kiriting.';
    return;
   }
 
   box.innerHTML='';
-  data.results.forEach(song=>{
+currentPlaylist=songs;
+
+  songs.forEach(song=>{
    const item=document.createElement('div');
    item.className='card';
 
@@ -312,10 +344,13 @@ async function searchMusic(){
 
    const info=document.createElement('div');
    info.className='song-info';
+
    const title=document.createElement('b');
    title.textContent=song.trackName;
+
    const artist=document.createElement('small');
    artist.textContent=song.artistName;
+
    info.append(title,artist);
    row.append(cover,info);
    item.append(row);
@@ -325,29 +360,46 @@ async function searchMusic(){
 
    const play=document.createElement('button');
    play.textContent='▶ Tinglash';
-   play.onclick=()=>playSong(song);
+   play.onclick=()=>playSong(song,index);
 
    const save=document.createElement('button');
    save.className='secondary';
    save.textContent='♡ Saqlash';
+
    save.onclick=()=>{
     if(!favorites.some(x=>x.trackId===song.trackId)){
      favorites.push(song);
      safeWrite('salohFavorites',favorites);
      save.textContent='♥ Saqlandi';
-    }else save.textContent='♥ Saqlangan';
+    }else{
+     save.textContent='♥ Saqlangan';
+    }
    };
 
    actions.append(play,save);
+    const youtube=document.createElement('button');
+youtube.textContent='▶ YouTube’da to‘liq tinglash';
+youtube.className='secondary';
+youtube.onclick=()=>{
+ window.open(
+  'https://www.youtube.com/results?search_query='+
+  encodeURIComponent(song.trackName+' '+song.artistName),
+  '_blank'
+ );
+};
+actions.append(youtube);
    item.append(actions);
    box.append(item);
   });
+
  }catch(e){
-  box.textContent='Internet yoki musiqa katalogiga ulanishda xatolik.';
+  console.error(e);
+  box.textContent='Internet yoki Deezer katalogiga ulanishda xatolik.';
  }
 }
-
-function playSong(song){
+function playSong(song,index){
+ if(Number.isInteger(index)) currentIndex=index;
+ else currentIndex=currentPlaylist.findIndex(x=>x.trackId===song.trackId);
  if(!song.previewUrl){
   alert('Bu qo‘shiq uchun tinglash preview mavjud emas.');
   return;
@@ -359,6 +411,40 @@ function playSong(song){
  document.getElementById('player').style.display='block';
  audio.play().catch(()=>alert('Tinglash uchun Play tugmasini bosing.'));
 }
+
+function nextSong(){
+ if(!currentPlaylist.length) return;
+ currentIndex=(currentIndex+1)%currentPlaylist.length;
+ playSong(currentPlaylist[currentIndex],currentIndex);
+}
+
+function previousSong(){
+ if(!currentPlaylist.length) return;
+ currentIndex=(currentIndex-1+currentPlaylist.length)%currentPlaylist.length;
+ playSong(currentPlaylist[currentIndex],currentIndex);
+}
+
+function togglePlayback(){
+ const audio=document.getElementById('audio');
+ if(audio.paused){
+  audio.play().catch(()=>{});
+  document.getElementById('playPauseBtn').textContent='⏸';
+ }else{
+  audio.pause();
+  document.getElementById('playPauseBtn').textContent='▶️';
+ }
+}
+
+function toggleRepeat(){
+ const audio=document.getElementById('audio');
+ audio.loop=!audio.loop;
+ document.getElementById('repeatBtn').textContent=
+ audio.loop?'🔁 Takrorlash: ON':'🔁 Takrorlash: OFF';
+}
+
+document.getElementById('audio').addEventListener('ended',()=>{
+ if(!document.getElementById('audio').loop) nextSong();
+});
 
 function renderFavorites(){
  const box=document.getElementById('favoritesList');
@@ -600,3 +686,61 @@ console.log("SALOH-KING Firebase ulandi!");
 
 0
 
+0
+
+0
+
+0
+
+
+<style>
+.bottom-nav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+  background:linear-gradient(180deg,#171717,#050505);
+  border-top:1px solid #d8ad48;
+  padding:10px 2px;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  z-index:1000;
+  box-shadow:0 -4px 20px #d8ad4820;
+}
+.bottom-nav button{
+  flex:1;
+  background:transparent;
+  color:#888;
+  border:0;
+  font-size:11px;
+  padding:5px 1px;
+  line-height:1.7;
+  cursor:pointer;
+}
+.bottom-nav button.active{
+  color:#f5c85b;
+  text-shadow:0 0 10px #d8ad48;
+  font-weight:bold;
+}
+</style>
+
+<style>
+.player-controls{
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+ padding:10px 0;
+}
+.player-controls button{
+ background:#171717;
+ color:#f5c85b;
+ border:1px solid #d8ad48;
+ border-radius:10px;
+ padding:10px 13px;
+ font-size:15px;
+}
+</style>
