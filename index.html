@@ -329,7 +329,23 @@ document.getElementById('youtubeApiKey').addEventListener('input',e=>{
 });
 
 
+function setupMediaSession(title,artist='SALOH.KING'){
+ if(!('mediaSession' in navigator)) return;
+ if('MediaMetadata' in window){
+  navigator.mediaSession.metadata=new MediaMetadata({
+   title:title,
+   artist:artist,
+   album:'SALOH.KING MUSIC VIP'
+  });
+ }
+ navigator.mediaSession.setActionHandler('play',()=>playMedia());
+ navigator.mediaSession.setActionHandler('pause',()=>pauseMedia());
+ navigator.mediaSession.setActionHandler('nexttrack',()=>nextSong());
+ navigator.mediaSession.setActionHandler('previoustrack',()=>previousSong());
+}
+ 
 function loadYouTubeVideo(id,title){
+ setupMediaSession(title);
  pendingYouTubeVideo={id,title};
  const audio=document.getElementById('audio');
  audio.pause();
@@ -637,28 +653,50 @@ function previousSong(){
  playSong(currentPlaylist[currentIndex],currentIndex);
 }
 
-function togglePlayback(){
+function playMedia(){
  const btn=document.getElementById('playPauseBtn');
 
  if(youtubeActive){
+  if(!youtubePlayer || typeof youtubePlayer.playVideo!=='function') return;
+  youtubePlayer.playVideo();
+ }else{
+  const audio=document.getElementById('audio');
+  audio.play().catch(()=>{});
+ }
+
+ btn.textContent='⏸';
+}
+
+function pauseMedia(){
+ const btn=document.getElementById('playPauseBtn');
+
+ if(youtubeActive){
+  if(youtubePlayer) youtubePlayer.pauseVideo();
+ }else{
+  document.getElementById('audio').pause();
+ }
+
+ btn.textContent='▶️';
+}
+
+function togglePlayback(){
+ if(youtubeActive){
   if(!youtubePlayer || typeof youtubePlayer.getPlayerState!=='function') return;
+
   if(youtubePlayer.getPlayerState()===1){
-   youtubePlayer.pauseVideo();
-   btn.textContent='▶️';
+   pauseMedia();
   }else{
-   youtubePlayer.playVideo();
-   btn.textContent='⏸';
+   playMedia();
   }
   return;
  }
 
  const audio=document.getElementById('audio');
+
  if(audio.paused){
-  audio.play().catch(()=>{});
-  btn.textContent='⏸';
+  playMedia();
  }else{
-  audio.pause();
-  btn.textContent='▶️';
+  pauseMedia();
  }
 }
 
