@@ -252,6 +252,9 @@ textarea{min-height:90px;resize:vertical}
 
 <div class="player" id="player">
  <div id="playingTitle" class="gold-text"></div>
+ <button id="playerToggle" onclick="togglePlayerPanel()"
+ style="width:100%;margin:10px 0">▼ YIG‘ISH</button>
+ <div id="playerBody">
  <div class="player-controls">
 <button onclick="previousSong()">⏮</button>
 <button onclick="togglePlayback()" id="playPauseBtn">⏸</button>
@@ -267,6 +270,7 @@ textarea{min-height:90px;resize:vertical}
  <button onclick="playFullYoutube()">▶ TO‘LIQ TINGLASH</button>
  <div id="youtubeFrame" style="margin-top:12px"></div>
 </div>
+ </div>
 </div>
 
 <nav class="bottom-nav">
@@ -287,6 +291,13 @@ function showPage(id,btn){
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  if(btn)btn.classList.add('active');
  if(id==='favorites')renderFavorites();
+}
+
+function togglePlayerPanel(){
+ const body=document.getElementById('playerBody');
+ const button=document.getElementById('playerToggle');
+ body.hidden=!body.hidden;
+ button.textContent=body.hidden?'▲ OCHISH':'▼ YIG‘ISH';
 }
 
 function safeRead(key, fallback) {
