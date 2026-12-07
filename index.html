@@ -157,6 +157,13 @@ textarea{min-height:90px;resize:vertical}
   <button onclick="searchYouTube()">🔎 YouTube’dan qidirish</button>
   <div id="youtubeResults"></div>
  </div>
+ <div class="card" style="margin-top:18px">
+  <h3 class="gold-text">👑 AUDIUS — TO‘LIQ MUSIQA</h3>
+  <input id="audiusQuery" placeholder="Qo‘shiq yoki ijrochi nomi..."
+   style="width:100%;padding:12px;margin:8px 0">
+  <button onclick="searchAudius()">🔎 Audius’dan qidirish</button>
+  <div id="audiusResults"></div>
+ </div>
  <div id="results" class="empty">Musiqa nomini kiriting.</div>
 </section>
 
@@ -462,6 +469,57 @@ async function searchYouTube(){
  }
 }
 
+
+async function searchAudius(){
+ const q=document.getElementById('audiusQuery').value.trim();
+ const box=document.getElementById('audiusResults');
+ if(!q){box.textContent='Qo‘shiq nomini kiriting.';return;}
+ box.textContent='Audius’dan qidirilmoqda...';
+ try{
+  const url='https://api.audius.co/v1/tracks/search?query='+encodeURIComponent(q)+'&limit=25&app_name=saloh_king_vip';
+  const response=await fetch(url);
+  if(!response.ok) throw new Error('Audius ulanish xatosi');
+  const data=await response.json();
+  const tracks=Array.isArray(data.data)?data.data:[];
+  const songs=tracks.map(t=>({
+   trackId:String(t.id),
+   trackName:t.title||'Nomsiz qo‘shiq',
+   artistName:t.user?.name||'Noma’lum ijrochi',
+   artworkUrl100:t.artwork?.['150x150']||'',
+   source:'audius'
+  }));
+  if(!songs.length){box.textContent='Musiqa topilmadi.';return;}
+  currentPlaylist=songs;
+  box.innerHTML='';
+  songs.forEach((song,index)=>{
+   const item=document.createElement('div');
+   item.className='card';
+   const title=document.createElement('b');
+   title.textContent=song.trackName;
+   const artist=document.createElement('p');
+   artist.textContent=song.artistName;
+   const play=document.createElement('button');
+   play.textContent='▶ To‘liq tinglash';
+   play.onclick=()=>playSong(song,index);
+   const save=document.createElement('button');
+   save.className='secondary';
+   save.textContent='♡ Saqlash';
+   save.onclick=()=>{
+    if(!favorites.some(x=>x.trackId===song.trackId&&(x.source||'itunes')==='audius')){
+     favorites.push(song);
+     safeWrite('salohFavorites',favorites);
+     save.textContent='♥ Saqlandi';
+    }else{save.textContent='♥ Saqlangan';}
+   };
+   item.append(title,artist,play,save);
+   box.append(item);
+  });
+ }catch(e){
+  console.error(e);
+  box.textContent='XATOLIK: '+e.message;
+ }
+}
+
 async function searchMusic(){
  const q=document.getElementById('query').value.trim();
  const box=document.getElementById('results');
@@ -595,6 +653,30 @@ function playFullYoutube(){
 async function playSong(song,index){
  if(Number.isInteger(index)) currentIndex=index;
  else currentIndex=currentPlaylist.findIndex(x=>x.trackId===song.trackId);
+
+ if(song.source==='audius'){
+  youtubeActive=false;
+  if(youtubePlayer && typeof youtubePlayer.pauseVideo==='function') youtubePlayer.pauseVideo();
+  const player=document.getElementById('player');
+  const frame=document.getElementById('youtubeFrame');
+  const audio=document.getElementById('audio');
+  frame.innerHTML='';
+  audio.pause();
+  audio.src='https://api.audius.co/v1/tracks/'+encodeURIComponent(song.trackId)+'/stream?app_name=saloh_king_vip';
+  audio.loop=repeatEnabled;
+  audio.load();
+  document.getElementById('playingTitle').textContent=song.trackName+' — '+song.artistName;
+  document.getElementById('playPauseBtn').textContent='▶️';
+  player.style.display='block';
+  setupMediaSession(song.trackName,song.artistName);
+  audio.play().then(()=>{
+   document.getElementById('playPauseBtn').textContent='⏸';
+  }).catch(err=>{
+   document.getElementById('playingTitle').textContent='Ijro xatosi: '+err.message;
+  });
+  player.scrollIntoView({behavior:'smooth'});
+  return;
+ }
 
  const key=document.getElementById('youtubeApiKey').value.trim();
  if(!key){
@@ -732,14 +814,14 @@ function renderFavorites(){
   play.textContent='▶ Tinglash';
   play.onclick=()=>{
   currentPlaylist=favorites.slice();
-  const index=currentPlaylist.findIndex(x=>x.trackId===song.trackId);
+  const index=currentPlaylist.findIndex(x=>x.trackId===song.trackId&&(x.source||'itunes')===(song.source||'itunes'));
   playSong(song,index);
 };
   const remove=document.createElement('button');
   remove.className='secondary';
   remove.textContent='O‘chirish';
   remove.onclick=()=>{
-   favorites=favorites.filter(x=>x.trackId!==song.trackId);
+   favorites=favorites.filter(x=>!(x.trackId===song.trackId&&(x.source||'itunes')===(song.source||'itunes')));
    safeWrite('salohFavorites',favorites);
    renderFavorites();
   };
